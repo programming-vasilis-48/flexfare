@@ -1,0 +1,85 @@
+# FlexFare
+
+A flight **trip planner for AI assistants**: a Python library + MCP server that Claude (or any
+MCP client) calls to find the cheapest **dates**, **city orders** and **extra stops** for flexible
+trips. It runs on your own computer, uses free data sources, and returns booking links to
+Google Flights / Skyscanner / Aviasales. It never books anything.
+
+Status: **F0 (foundation)**. See [PLAN.md](PLAN.md) for the roadmap.
+
+## Install (development)
+
+```bash
+pip install uv            # if you don't have it
+uv sync                   # creates .venv with everything
+cp .env.example .env      # then add your TRAVELPAYOUTS_TOKEN
+uv run pytest
+```
+
+## Setting up for Claude
+
+```bash
+# from a clone of this repo
+claude mcp add flexfare -- uv run --directory /path/to/flexfare flexfare-mcp
+# once published to PyPI
+claude mcp add flexfare -- uvx flexfare-mcp
+```
+
+Claude Desktop / Cursor config:
+
+```json
+{ "mcpServers": { "flexfare": { "command": "uvx", "args": ["flexfare-mcp"] } } }
+```
+
+Check it works without Claude: `uv run python scripts/mcp_smoke.py`.
+The skill in `skills/flexfare/SKILL.md` tells Claude when and how to use the tools.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `flexfare place Tokyo` | City/airport codes (offline) |
+| `flexfare probe ATH BKK 2027-07..2027-09` | Stored vs live: days covered, cheapest, price gap, response times |
+| `flexfare collect --watchlist watchlist.yaml` | Fetch a watchlist and store every price (run daily) |
+| `flexfare import-history FILES` | Load history exported by the GitHub Action |
+| `flexfare stats` | What's in the price database |
+| `flexfare serve` | Run the MCP server (same as `flexfare-mcp`) |
+
+Prices are stored in `~/.flexfare/flexfare.db` (set `FLEXFARE_DB` to change).
+
+## Data sources
+
+| Source | Role | Key |
+|---|---|---|
+| Travelpayouts / Aviasales Data API | Stored prices (2-7 days old) for screening | `TRAVELPAYOUTS_TOKEN` (free) |
+| Google Flights via [fli](https://github.com/punitarani/fli) (pinned 0.11.1) | Live prices | none |
+| SerpAPI | Optional fallback (stub) | `SERPAPI_KEY` |
+
+Live requests are slow on purpose: one every 2-4 s with random jitter, one at a time.
+fli uses Google's internal web interface: personal, low-volume use only.
+Airport/city data comes from Travelpayouts' public data files (`scripts/build_airports.py`).
+
+## Collecting price history
+
+- **Daily on GitHub Actions** (Travelpayouts only): `.github/workflows/collect.yml`. Add the
+  `TRAVELPAYOUTS_TOKEN` repository secret. Each run commits
+  `history/travelpayouts/YYYY-MM-DD.jsonl.gz` to the `price-history` branch.
+- **Live, on your own computer only:** schedule `flexfare collect --sources google` daily
+  (Windows Task Scheduler or cron). Its size is capped by `live.max_requests` in the watchlist.
+
+## Layout
+
+```
+flexfare/
+  cli.py  mcp_server.py  models.py  places.py  links.py  probe.py  collect.py  runtime.py
+  sources/    travelpayouts.py, google_flights.py, serpapi.py, base.py
+  store/      sqlite.py, cache.py, rate_limit.py, history.py
+  optimizer/  pure planning code, no I/O (Rust-portable)   [F1+]
+  predict/    price prediction                              [F2]
+  data/       airports.csv
+skills/flexfare/SKILL.md   notebooks/   tests/   scripts/
+```
+
+## License
+
+MIT
