@@ -215,10 +215,14 @@ def month_hint(months: list[MonthBest], currency: str) -> str | None:
     if dear.total <= 0 or cheap.total >= dear.total * 0.95:
         return "Prices are similar across the months searched (within 5%)."
     pct = round(100 * (1 - cheap.total / dear.total))
-    return (
+    hint = (
         f"{cheap.month} is the cheapest month: {pct}% cheaper than {dear.month} "
         f"({currency} {cheap.total:.0f} vs {dear.total:.0f})."
     )
+    guessed = [m.month for m in (cheap, dear) if not m.pair.verified]
+    if guessed:
+        hint += f" Not checked live for {' and '.join(guessed)}: treat as a rough estimate."
+    return hint
 
 
 def diverse_top(pairs: list[Pair], k: int, min_gap_days: int = 3) -> list[Pair]:
