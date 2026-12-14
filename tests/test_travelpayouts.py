@@ -65,3 +65,20 @@ def test_http_errors_become_plain_messages():
     respx.get(url).mock(return_value=httpx.Response(200, json={"success": False, "error": "x"}))
     with pytest.raises(SourceError, match="x"):
         make().prices_for_dates("ATH", "BKK", "2027-07")
+
+
+@respx.mock
+def test_real_responses_parse():
+    """Real replies saved 2026-12-14 (scripts/save_tp_fixtures.py ATH BKK 2027-01)."""
+    respx.get(f"{BASE_URL}/aviasales/v3/prices_for_dates").mock(
+        return_value=httpx.Response(200, json=load("tp_prices_for_dates_ATH_BKK_2027-01.json"))
+    )
+    respx.get(f"{BASE_URL}/v2/prices/month-matrix").mock(
+        return_value=httpx.Response(200, json=load("tp_month_matrix_ATH_BKK_2027-01.json"))
+    )
+    v3 = make().prices_for_dates("ATH", "BKK", "2027-01")
+    v2 = make().month_matrix("ATH", "BKK", "2027-01")
+    assert len(v3) == 13 and len(v2) == 13
+    assert min(o.price for o in v3) == min(o.price for o in v2) == 286
+    assert all(o.depart_date.month == 1 and o.carrier and o.booking_url for o in v3)
+    assert all(o.found_at is not None and o.return_date is None for o in v2)
