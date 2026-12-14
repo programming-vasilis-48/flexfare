@@ -49,6 +49,23 @@ honest price provenance (live / stored / estimated).
 4. Next: F3 multi-city on the same optimizer; open-jaw and nearby-airport alternatives
    (e.g. SKG vs ATH); seasons table for month hints; pattern lab once history builds up.
 
+## To do (big bets, agreed 2026-12-14)
+
+- [ ] **Deal radar (a free, AI-native Going.com).** Learn the normal price of every route
+  from the user's home airport (collect all destinations x 12 months daily from stored data),
+  then flag fares far below normal ("ATH -> Tokyo EUR 290, 55% under usual, May dates"),
+  score every result as deal / normal / expensive, and answer "buy now or wait?" from price
+  history (Hopper-style). Needs: wide daily collection, per-route baselines (percentiles by
+  month and days-before-departure), alerts (email/push/Claude), a `deals` MCP tool.
+- [ ] **Shared price network + map.** Opt-in: each FlexFare install shares anonymous price
+  checks to a common dataset, so coverage grows with users and no central server scrapes
+  Google (live checks stay small per computer). Then a public world map of routes and
+  typical prices (F7). Aviasales affiliate marker can fund hosting. Needs: privacy design
+  (no personal data, only route/date/price/time), a small ingest service, abuse limits.
+- [ ] Trip planner (F3/F4 grown up): "3 weeks between March and June, EUR 900" -> best
+  multi-city route, any order, open-jaw, free stopovers, safe self-transfer via hubs.
+- [ ] Whole-trip cost: flights + bags + daily cost + transfers when ranking destinations.
+
 ## 1. Goals and non-goals
 
 **The questions it answers**
