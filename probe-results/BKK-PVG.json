@@ -1,0 +1,166 @@
+[
+ {
+  "origin": "BKK",
+  "dest": "PVG",
+  "month": "2027-07",
+  "currency": "EUR",
+  "sources": [
+   {
+    "source": "travelpayouts",
+    "is_live": false,
+    "days_in_month": 31,
+    "days_checked": 0,
+    "days_with_price": 0,
+    "cheapest_price": null,
+    "cheapest_date": null,
+    "median_day_price": null,
+    "requests": 0,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": null,
+    "median_price_age_days": null,
+    "error": "TRAVELPAYOUTS_TOKEN is not set. Get a free token at travelpayouts.com (join the Aviasales program) and put it in .env.",
+    "prices": {}
+   },
+   {
+    "source": "google_flights",
+    "is_live": true,
+    "days_in_month": 31,
+    "days_checked": 11,
+    "days_with_price": 11,
+    "cheapest_price": 110.0,
+    "cheapest_date": "2027-07-01",
+    "median_day_price": 124.0,
+    "requests": 11,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 2.74,
+    "median_price_age_days": null,
+    "error": null,
+    "prices": {
+     "2027-07-01": 110.0,
+     "2027-07-04": 124.0,
+     "2027-07-07": 110.0,
+     "2027-07-10": 124.0,
+     "2027-07-13": 110.0,
+     "2027-07-16": 110.0,
+     "2027-07-19": 124.0,
+     "2027-07-22": 110.0,
+     "2027-07-25": 124.0,
+     "2027-07-28": 124.0,
+     "2027-07-31": 124.0
+    }
+   }
+  ],
+  "gaps": []
+ },
+ {
+  "origin": "BKK",
+  "dest": "PVG",
+  "month": "2027-08",
+  "currency": "EUR",
+  "sources": [
+   {
+    "source": "travelpayouts",
+    "is_live": false,
+    "days_in_month": 31,
+    "days_checked": 0,
+    "days_with_price": 0,
+    "cheapest_price": null,
+    "cheapest_date": null,
+    "median_day_price": null,
+    "requests": 0,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": null,
+    "median_price_age_days": null,
+    "error": "TRAVELPAYOUTS_TOKEN is not set. Get a free token at travelpayouts.com (join the Aviasales program) and put it in .env.",
+    "prices": {}
+   },
+   {
+    "source": "google_flights",
+    "is_live": true,
+    "days_in_month": 31,
+    "days_checked": 11,
+    "days_with_price": 11,
+    "cheapest_price": 110.0,
+    "cheapest_date": "2027-08-25",
+    "median_day_price": 124.0,
+    "requests": 11,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 3.05,
+    "median_price_age_days": null,
+    "error": null,
+    "prices": {
+     "2027-08-01": 124.0,
+     "2027-08-04": 124.0,
+     "2027-08-07": 124.0,
+     "2027-08-10": 124.0,
+     "2027-08-13": 124.0,
+     "2027-08-16": 124.0,
+     "2027-08-19": 124.0,
+     "2027-08-22": 124.0,
+     "2027-08-25": 110.0,
+     "2027-08-28": 124.0,
+     "2027-08-31": 110.0
+    }
+   }
+  ],
+  "gaps": []
+ },
+ {
+  "origin": "BKK",
+  "dest": "PVG",
+  "month": "2027-09",
+  "currency": "EUR",
+  "sources": [
+   {
+    "source": "travelpayouts",
+    "is_live": false,
+    "days_in_month": 30,
+    "days_checked": 0,
+    "days_with_price": 0,
+    "cheapest_price": null,
+    "cheapest_date": null,
+    "median_day_price": null,
+    "requests": 0,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": null,
+    "median_price_age_days": null,
+    "error": "TRAVELPAYOUTS_TOKEN is not set. Get a free token at travelpayouts.com (join the Aviasales program) and put it in .env.",
+    "prices": {}
+   },
+   {
+    "source": "google_flights",
+    "is_live": true,
+    "days_in_month": 30,
+    "days_checked": 10,
+    "days_with_price": 10,
+    "cheapest_price": 96.0,
+    "cheapest_date": "2027-09-22",
+    "median_day_price": 110.0,
+    "requests": 10,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 3.23,
+    "median_price_age_days": null,
+    "error": null,
+    "prices": {
+     "2027-09-01": 110.0,
+     "2027-09-04": 110.0,
+     "2027-09-07": 110.0,
+     "2027-09-10": 110.0,
+     "2027-09-13": 110.0,
+     "2027-09-16": 110.0,
+     "2027-09-19": 110.0,
+     "2027-09-22": 96.0,
+     "2027-09-25": 96.0,
+     "2027-09-28": 96.0
+    }
+   }
+  ],
+  "gaps": []
+ }
+]
