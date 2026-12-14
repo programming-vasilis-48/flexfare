@@ -1,6 +1,6 @@
 """Start `flexfare-mcp` over stdio like Claude does, list tools, call lookup_place.
 
-    uv run python scripts/mcp_smoke.py [command ...]
+uv run python scripts/mcp_smoke.py [command ...]
 """
 
 from __future__ import annotations

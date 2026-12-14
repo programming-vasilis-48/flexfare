@@ -1,6 +1,6 @@
 """Replace the hand-written Travelpayouts fixtures with real responses (needs TRAVELPAYOUTS_TOKEN).
 
-    uv run python scripts/save_tp_fixtures.py ATH BKK 2027-07
+uv run python scripts/save_tp_fixtures.py ATH BKK 2027-07
 """
 
 from __future__ import annotations
@@ -25,13 +25,27 @@ def main(origin: str = "ATH", dest: str = "BKK", month: str = "2027-07") -> None
     calls = {
         f"tp_prices_for_dates_{origin}_{dest}_{month}.json": (
             "/aviasales/v3/prices_for_dates",
-            {"origin": origin, "destination": dest, "departure_at": month, "one_way": "true",
-             "currency": "eur", "sorting": "price", "unique": "false", "limit": 30},
+            {
+                "origin": origin,
+                "destination": dest,
+                "departure_at": month,
+                "one_way": "true",
+                "currency": "eur",
+                "sorting": "price",
+                "unique": "false",
+                "limit": 30,
+            },
         ),
         f"tp_month_matrix_{origin}_{dest}_{month}.json": (
             "/v2/prices/month-matrix",
-            {"origin": origin, "destination": dest, "month": f"{month}-01", "currency": "eur",
-             "show_to_affiliates": "true", "one_way": "true"},
+            {
+                "origin": origin,
+                "destination": dest,
+                "month": f"{month}-01",
+                "currency": "eur",
+                "show_to_affiliates": "true",
+                "one_way": "true",
+            },
         ),
     }
     for name, (path, params) in calls.items():
