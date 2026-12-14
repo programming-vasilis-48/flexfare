@@ -9,8 +9,14 @@ routes:
   - {origin: BKK, dest: HAN}
   - {origin: HAN, dest: PVG}
 
+# Daily "where is cheap from here" snapshot (stored data, 2 requests per month).
+explore_origins: [ATH]
+
 # Live data (Google Flights via fli): your own computer only, kept small.
+# Each run checks every 7th day from a rotating start, so 7 daily runs cover every day.
 live:
   max_requests: 40          # hard cap per run (each request waits 2-4 s)
-  days_ahead: [14, 30, 60, 90, 120, 180, 240]
+  step_days: 7
+  min_days_ahead: 7
+  max_days_ahead: 270
   routes: [ATH-BKK, BKK-ATH, ATH-PVG, PVG-ATH]   # subset; remove to check every direction

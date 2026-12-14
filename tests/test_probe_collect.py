@@ -79,3 +79,63 @@ def test_collect_stored_and_live_budget(store):
     # 2 directions x 2 months x 2 endpoints
     assert res.stored_requests == 8
     assert res.live_requests == 3 and len(live.calls) == 3
+
+
+def test_live_days_rotate_and_cover_every_day_over_a_week():
+    from datetime import date, timedelta
+
+    from flexfare.collect import LiveConfig, live_days
+
+    cfg = LiveConfig(step_days=7, min_days_ahead=7, max_days_ahead=60)
+    start = date(2027, 1, 1)
+    covered = set()
+    for k in range(7):
+        today = start + timedelta(days=k)
+        covered |= {(d - start).days for d in live_days(cfg, today)}
+    assert set(range(14, 61)) <= covered  # once the rotation has run a full week
+    assert live_days(LiveConfig(days_ahead=[14]), start) == [start + timedelta(days=14)]
+
+
+def test_collect_explore_origins_and_bot_check_stop(store):
+    from datetime import date
+
+    from conftest import FakeSource
+
+    from flexfare.collect import LiveConfig, Watchlist, collect
+    from flexfare.sources.base import SourceBlocked
+    from flexfare.store.cache import CachedSource
+
+    class Anywhere(FakeSource):
+        def anywhere_one_way(self, origin, month):
+            return []
+
+        def anywhere_round_trip(self, origin, month):
+            return []
+
+    class Blocked(FakeSource):
+        def one_way(self, origin, dest, depart):
+            self.calls.append(depart)
+            raise SourceBlocked("bot check")
+
+    class NoPause:
+        def wait(self):
+            return 0.0
+
+    stored = CachedSource(Anywhere(), store)
+    blocked = Blocked(name="gf", is_live=True)
+    wl = Watchlist(
+        months_ahead=2,
+        routes=[{"origin": "ATH", "dest": "BKK"}],
+        explore_origins=["ATH"],
+        live=LiveConfig(max_requests=10, step_days=30),
+    )
+    res = collect(
+        wl,
+        stored=stored,
+        live=CachedSource(blocked, store),
+        today=date(2027, 1, 1),
+        stored_pause=NoPause(),
+        log=lambda *_: None,
+    )
+    assert res.stored_requests == 2 * 2 * 2 + 2 * 2  # route v3+v2, both ways + anywhere rt/ow
+    assert len(blocked.calls) == 1 and any("bot check" in e for e in res.errors)

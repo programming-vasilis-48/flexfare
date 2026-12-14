@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 from pydantic import BaseModel, Field
 
-from flexfare.sources.base import SourceError
+from flexfare.sources.base import SourceBlocked, SourceError
 from flexfare.store.cache import CachedSource
 from flexfare.store.rate_limit import RateLimiter
 
@@ -30,19 +30,38 @@ class Route(BaseModel):
 
 
 class LiveConfig(BaseModel):
+    """Live sampling rotates: each run checks every `step_days`-th day from a different
+    starting offset, so `step_days` daily runs together cover every day of the horizon."""
+
     max_requests: int = 40  # hard cap per run
-    days_ahead: list[int] = Field(default_factory=lambda: [14, 30, 60, 90, 120, 180, 240])
+    step_days: int = 7
+    min_days_ahead: int = 7
+    max_days_ahead: int = 270
+    days_ahead: list[int] | None = None  # fixed offsets instead of rotation (old style)
     routes: list[str] | None = None  # e.g. ["ATH-BKK"]; default: every direction
 
 
 class Watchlist(BaseModel):
     months_ahead: int = 12
-    routes: list[Route]
+    routes: list[Route] = Field(default_factory=list)
+    explore_origins: list[str] = Field(default_factory=list)  # daily "anywhere" snapshot
     live: LiveConfig = Field(default_factory=LiveConfig)
 
     @classmethod
     def load(cls, path: str | Path) -> Watchlist:
         return cls.model_validate(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
+
+
+def live_days(cfg: LiveConfig, today: date) -> list[date]:
+    """Departure days to check live today (rotating sample, see LiveConfig)."""
+    if cfg.days_ahead:
+        return [today + timedelta(days=a) for a in cfg.days_ahead]
+    step = max(1, cfg.step_days)
+    offset = today.toordinal() % step
+    return [
+        today + timedelta(days=a)
+        for a in range(cfg.min_days_ahead + offset, cfg.max_days_ahead + 1, step)
+    ]
 
 
 def months_from(today: date, n: int) -> list[str]:
@@ -90,25 +109,40 @@ def collect(
                     except SourceError as e:
                         res.errors.append(f"travelpayouts {kind} {o}-{d} {month}: {e}")
             log(f"stored {o}-{d}: done ({len(months)} months)")
+        for origin in watchlist.explore_origins:
+            for month in months:
+                for round_trip in (True, False):
+                    pause.wait()
+                    try:
+                        offers = stored.anywhere(origin.upper(), month, round_trip)
+                        res.stored_requests += 1
+                        res.stored_offers += len(offers)
+                    except (SourceError, TypeError) as e:
+                        res.errors.append(f"travelpayouts anywhere {origin} {month}: {e}")
+            log(f"stored anywhere-from-{origin}: done ({len(months)} months)")
 
     if live is not None:
         wanted = {r.upper() for r in watchlist.live.routes} if watchlist.live.routes else None
         budget = watchlist.live.max_requests
-        for o, d in directions:
-            if wanted and f"{o}-{d}" not in wanted:
-                continue
-            for ahead in watchlist.live.days_ahead:
-                if res.live_requests >= budget:
-                    log(f"live budget of {budget} requests used up")
-                    return res
-                day = today + timedelta(days=ahead)
-                try:
-                    before = live.stats.requests
-                    offers = live.one_way(o, d, day)
-                    res.live_requests += live.stats.requests - before
-                    res.live_offers += len(offers)
-                except SourceError as e:
-                    res.live_requests += 1
-                    res.errors.append(f"google_flights {o}-{d} {day}: {e}")
-            log(f"live {o}-{d}: done")
+        dirs = [(o, d) for o, d in directions if not wanted or f"{o}-{d}" in wanted]
+        days = live_days(watchlist.live, today)
+        # round-robin over routes so a small budget still touches every route
+        plan = [(o, d, day) for day in days for o, d in dirs]
+        for o, d, day in plan:
+            if res.live_requests >= budget:
+                log(f"live budget of {budget} requests used up")
+                break
+            try:
+                before = live.stats.requests
+                offers = live.one_way(o, d, day)
+                res.live_requests += live.stats.requests - before
+                res.live_offers += len(offers)
+            except SourceBlocked as e:
+                res.errors.append(f"google_flights: {e}")
+                log("live checks stopped: Google asked for a bot check")
+                break
+            except SourceError as e:
+                res.live_requests += 1
+                res.errors.append(f"google_flights {o}-{d} {day}: {e}")
+        log(f"live: {res.live_requests} requests over {len(dirs)} routes")
     return res
