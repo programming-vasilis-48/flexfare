@@ -72,10 +72,11 @@ arrays/dicts of prices and returns ranked candidates. It never does I/O.
 ```python
 class PriceSource(Protocol):
     name: str
-    is_live: bool                       # False for stored/old data
+    is_live: bool  # False for stored/old data
+
     def one_way(origin, dest, date) -> list[Offer]: ...
     def round_trip(origin, dest, out_date, back_date) -> list[Offer]: ...
-    def month_calendar(origin, dest, month) -> dict[date, Offer]: ...   # optional
+    def month_calendar(origin, dest, month) -> dict[date, Offer]: ...  # optional
 ```
 
 **Local cache and price history (SQLite).** Every price fetched is stored, never thrown away:

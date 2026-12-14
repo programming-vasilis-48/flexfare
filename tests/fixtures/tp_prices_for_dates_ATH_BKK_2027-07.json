@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "currency": "eur",
+  "data": [
+    {"origin": "ATH", "destination": "BKK", "origin_airport": "ATH", "destination_airport": "BKK",
+     "price": 431, "airline": "GF", "flight_number": "48", "departure_at": "2027-07-03T07:25:00+03:00",
+     "transfers": 1, "duration": 1340, "duration_to": 1340, "link": "/search/ATH0307BKK1?t=GF17830000001783080400000134ATHBAHBKK_abc&search_date=10122026&expected_price_uuid=x&expected_price_currency=eur"},
+    {"origin": "ATH", "destination": "BKK", "origin_airport": "ATH", "destination_airport": "BKK",
+     "price": 452, "airline": "G9", "flight_number": "685", "departure_at": "2027-07-03T14:05:00+03:00",
+     "transfers": 1, "duration": 980, "duration_to": 980, "link": "/search/ATH0307BKK1?t=G9_def"},
+    {"origin": "ATH", "destination": "BKK", "origin_airport": "ATH", "destination_airport": "BKK",
+     "price": 468, "airline": "QR", "flight_number": "204", "departure_at": "2027-07-08T21:55:00+03:00",
+     "transfers": 1, "duration": 905, "duration_to": 905, "link": "/search/ATH0807BKK1?t=QR_ghi"},
+    {"origin": "ATH", "destination": "BKK", "origin_airport": "ATH", "destination_airport": "BKK",
+     "price": 512, "airline": "TK", "flight_number": "1844", "departure_at": "2027-07-21T10:25:00+03:00",
+     "transfers": 1, "duration": 905, "duration_to": 905, "link": "/search/ATH2107BKK1?t=TK_jkl"},
+    {"origin": "ATH", "destination": "BKK", "price": 999, "airline": "", "departure_at": "not-a-date"}
+  ]
+}

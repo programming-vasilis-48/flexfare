@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "error": null,
+  "data": [
+    {"show_to_affiliates": true, "trip_class": 0, "origin": "ATH", "destination": "BKK",
+     "depart_date": "2027-07-03", "return_date": "", "number_of_changes": 1, "value": 431,
+     "found_at": "2026-12-09T08:12:44Z", "distance": 7926, "actual": true},
+    {"show_to_affiliates": true, "trip_class": 0, "origin": "ATH", "destination": "BKK",
+     "depart_date": "2027-07-08", "return_date": "", "number_of_changes": 1, "value": 468,
+     "found_at": "2026-12-11T19:40:02Z", "distance": 7926, "actual": true},
+    {"show_to_affiliates": true, "trip_class": 0, "origin": "ATH", "destination": "BKK",
+     "depart_date": "2027-07-15", "return_date": "2027-07-22", "number_of_changes": 1, "value": 820,
+     "found_at": "2026-12-12T10:00:00Z", "distance": 7926, "actual": true}
+  ]
+}
