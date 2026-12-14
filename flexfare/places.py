@@ -80,3 +80,27 @@ def city_of(code: str) -> str:
         if r["kind"] == "airport" and r["code"] == code:
             return r["city_code"]
     return code
+
+
+@lru_cache(maxsize=4096)
+def place_info(code: str) -> dict[str, str] | None:
+    """The airports.csv row for a city or airport code (cities first), or None."""
+    code = code.upper()
+    airport = None
+    for r in _rows():
+        if r["code"] == code:
+            if r["kind"] == "city":
+                return r
+            airport = airport or r
+    return airport
+
+
+def country_of(code: str) -> str | None:
+    """ISO country code of a city or airport code (BKK -> TH)."""
+    r = place_info(code)
+    return r["country_code"] if r else None
+
+
+def city_name(code: str) -> str:
+    r = place_info(code)
+    return r["city_name"] if r else code.upper()
