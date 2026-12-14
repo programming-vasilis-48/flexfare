@@ -15,6 +15,40 @@ inside one tool call** and returns a few ranked, explained trips.
 
 ---
 
+## Status and changes (2026-12-14)
+
+**Focus:** people who want to fly cheaply and **don't have a tight schedule**. Flexible dates
+and flexible destination come first; exact dates stay possible (window "2027-07-15").
+
+**Built:** F0; F1 `find_dates` with the F2 smart live budget; `explore` (flexible destination,
+not in the original plan); `check_trip`; price watches (not in the original plan); MCP tools for
+all of them; holiday warnings (`holidays` library).
+
+**What the data showed (probe, F0):**
+- Stored Travelpayouts prices are accurate where they exist (median gap to live ~4%) but only
+  cover routes other travellers searched recently: from Athens to Asia, roughly 1-2 months
+  ahead; summer 2027 had nothing. So live checks carry far-ahead searches, and F2 is core.
+- fli has no cheap date grid any more (`SearchDates` costs one page per date). Calendars are
+  built from our own rate-limited one-way searches.
+- Prices far ahead sit in flat fare buckets, so sparse sampling + checking around cheap days works.
+- Google shows a "Verifying..." bot check after roughly 150 requests in a day. FlexFare pauses
+  live checks for an hour when it sees one, and the collector stops.
+
+**Market check:** existing MCP servers (fli, CheapDates, Apify flights, Skiplagged) return a list
+of dates or prices per call and leave combining to the AI; Skiplagged adds "anywhere" search but
+mixes in hidden-city fares (we don't). Gaps FlexFare fills: whole-window search in one call with
+live verification and a budget; flexible destination with stay length; watches with targets;
+honest price provenance (live / stored / estimated).
+
+**Changes to the plan:**
+1. F2 is merged into F1 (done): screen → spread sample → refine where a cheaper trip is
+   still possible → stop early.
+2. New: `explore_destinations` (Travelpayouts "anywhere" endpoints) and `manage_watches`.
+3. Collector: live part samples every 7th day from a rotating start (7 daily runs cover
+   every day up to 9 months ahead); daily "anywhere from ATH" snapshot on GitHub Actions.
+4. Next: F3 multi-city on the same optimizer; open-jaw and nearby-airport alternatives
+   (e.g. SKG vs ATH); seasons table for month hints; pattern lab once history builds up.
+
 ## 1. Goals and non-goals
 
 **The questions it answers**
