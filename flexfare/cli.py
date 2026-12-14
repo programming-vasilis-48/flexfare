@@ -213,6 +213,164 @@ def stats(db: DbOpt = None) -> None:
 
 
 @app.command()
+def dates(
+    origin: str,
+    dest: str,
+    window: Annotated[
+        str | None, typer.Option(help="2027-07..2027-09, 2027-08, 'next 3 months'.")
+    ] = None,
+    nights: Annotated[str, typer.Option(help="7 or 6-8.")] = "6-8",
+    live: Annotated[int, typer.Option(help="Live checks to spend (0 = stored only).")] = 24,
+    top: Annotated[int, typer.Option(help="Trips to show.")] = 5,
+    weekdays: Annotated[str | None, typer.Option(help="Depart only on e.g. fri,sat.")] = None,
+    json_out: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Cheapest dates for a return trip with flexible dates."""
+    from flexfare.api import InputError, find_dates
+
+    try:
+        res = find_dates(
+            origin,
+            dest,
+            window,
+            nights,
+            max_live_checks=live,
+            top=top,
+            depart_weekdays=weekdays,
+            log=None if json_out else (lambda m: console.print(f"[dim]{m}[/dim]")),
+        )
+    except InputError as e:
+        raise typer.BadParameter(str(e)) from e
+    if json_out:
+        print(res.model_dump_json(indent=1))
+        return
+    t = Table(
+        title=f"{res.origin} -> {res.dest}  {res.window[0]}..{res.window[1]}  "
+        f"{res.nights[0]}-{res.nights[1]} nights ({res.currency})"
+    )
+    for c in ("#", "out", "back", "nights", "total", "ticket", "out leg", "back leg", "checked"):
+        t.add_column(c)
+    for o in res.options:
+        legs = [f"{_fmt(q.price)} {q.kind}{' ' + q.carrier if q.carrier else ''}" for q in o.legs]
+        t.add_row(
+            str(o.rank),
+            f"{o.depart_date:%a %d %b}",
+            f"{o.return_date:%a %d %b}",
+            str(o.nights),
+            _fmt(o.total_price),
+            o.ticket,
+            *legs,
+            "live" if o.verified else "no",
+        )
+    console.print(t)
+    for m in res.months:
+        flag = "" if m.verified else " (estimate)"
+        console.print(f"  {m.month}: from {_fmt(m.cheapest_total)}{flag}")
+    if res.month_hint:
+        console.print(f"[bold]{res.month_hint}[/bold]")
+    console.print(f"live checks: {res.live_checks_used}/{res.live_checks_budget}")
+    if res.options:
+        console.print(f"book: {res.options[0].links['google_flights']}")
+        for w in res.options[0].warnings:
+            console.print(f"[yellow]! {w}[/yellow]")
+    for n in res.notes:
+        console.print(f"[dim]{n}[/dim]")
+
+
+@app.command()
+def explore(
+    origin: str,
+    window: Annotated[str | None, typer.Option(help="2027-03, 2027-03..2027-05.")] = None,
+    nights: Annotated[str | None, typer.Option(help="7 or 5-9 (round trips).")] = None,
+    max_price: Annotated[float | None, typer.Option(help="Only fares up to this.")] = None,
+    country: Annotated[list[str] | None, typer.Option(help="Only these countries (TH).")] = None,
+    exclude: Annotated[list[str] | None, typer.Option(help="Skip these countries.")] = None,
+    one_way: Annotated[bool, typer.Option("--one-way", help="One-way fares.")] = False,
+    limit: Annotated[int, typer.Option(help="Destinations to show.")] = 20,
+    verify: Annotated[int, typer.Option(help="Live-check the first N.")] = 0,
+    json_out: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Cheapest destinations from ORIGIN (stored fares; flexible destination)."""
+    from flexfare.api import InputError
+    from flexfare.api import explore as run
+
+    try:
+        res = run(
+            origin,
+            window,
+            nights,
+            max_price=max_price,
+            countries=country,
+            exclude_countries=exclude,
+            one_way=one_way,
+            limit=limit,
+            verify_top=verify,
+        )
+    except InputError as e:
+        raise typer.BadParameter(str(e)) from e
+    if json_out:
+        print(res.model_dump_json(indent=1))
+        return
+    t = Table(
+        title=f"Cheapest from {res.origin}  {res.window[0]}..{res.window[1]} ({res.currency})"
+    )
+    for c in ("city", "country", "price", "ticket", "dates", "nights", "stops", "live"):
+        t.add_column(c)
+    for d in res.destinations:
+        when = f"{d.depart_date:%d %b}" + (f"-{d.return_date:%d %b}" if d.return_date else "")
+        t.add_row(
+            f"{d.city} ({d.code})",
+            d.country or "",
+            _fmt(d.price),
+            d.ticket,
+            when,
+            str(d.nights or ""),
+            "" if d.stops is None else str(d.stops),
+            _fmt(d.live_price),
+        )
+    console.print(t)
+    for n in res.notes:
+        console.print(f"[dim]{n}[/dim]")
+
+
+@app.command()
+def check(
+    legs: Annotated[
+        list[str],
+        typer.Argument(help="ORIGIN-DEST-YYYY-MM-DD[-YYYY-MM-DD return], e.g. ATH-BKK-2027-07-15"),
+    ],
+    json_out: Annotated[bool, typer.Option("--json", help="Print JSON.")] = False,
+) -> None:
+    """Live-check specific flights."""
+    from flexfare.api import InputError, check_trip
+
+    reqs = []
+    for spec in legs:
+        m = re.fullmatch(r"(\w{3})-(\w{3})-(\d{4}-\d{2}-\d{2})(?:-(\d{4}-\d{2}-\d{2}))?", spec)
+        if not m:
+            raise typer.BadParameter(f"cannot read {spec!r}: use ATH-BKK-2027-07-15")
+        reqs.append({"origin": m[1], "dest": m[2], "date": m[3], "return_date": m[4] or None})
+    try:
+        res = check_trip(reqs)
+    except InputError as e:
+        raise typer.BadParameter(str(e)) from e
+    if json_out:
+        print(res.model_dump_json(indent=1))
+        return
+    for r in res.legs:
+        back = f" back {r.return_date}" if r.return_date else ""
+        console.print(
+            f"{r.origin}-{r.dest} {r.date}{back}: {_fmt(r.price)} {res.currency} "
+            f"{r.carrier or ''} {r.depart_time or ''} {r.error or ''}"
+        )
+        for w in r.warnings:
+            console.print(f"  [yellow]! {w}[/yellow]")
+    console.print(f"total: {_fmt(res.total_price)} {res.currency}")
+    for n in res.notes:
+        console.print(f"[dim]{n}[/dim]")
+
+
+@app.command()
 def serve() -> None:
     """Run the MCP server on stdio (same as `flexfare-mcp`)."""
     from flexfare.mcp_server import main

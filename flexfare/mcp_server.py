@@ -2,8 +2,8 @@
 
     claude mcp add flexfare -- uvx flexfare-mcp
 
-F0 ships one tool, lookup_place, so the install path is tested from day one.
-The planning tools (find_dates, plan_multicity, ...) arrive with F1+.
+Tools: lookup_place, find_dates, explore_destinations, check_trip.
+Each does a whole search inside one call with a live-lookup budget.
 """
 
 from __future__ import annotations
@@ -12,13 +12,20 @@ from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel
 
-from flexfare import __version__
+from flexfare import __version__, api
 from flexfare.places import lookup_place as _lookup_place
+from flexfare.search.check import CheckResult, LegRequest
+from flexfare.search.dates import FindDatesResult
+from flexfare.search.explore import ExploreResult
 
 INSTRUCTIONS = (
-    "FlexFare plans cheap flexible flight trips (flexible dates, multi-city in any order, "
-    "suggested extra stops). It never books; results carry booking links. "
-    "Use lookup_place to turn city names into IATA codes before other tools."
+    "FlexFare finds cheap flights for people with flexible plans. It never books; results "
+    "carry booking links (Google Flights, Skyscanner, Aviasales). "
+    "Flexible destination ('somewhere cheap'): explore_destinations. "
+    "Known destination, flexible dates: find_dates (one call does the whole date search). "
+    "Specific flights: check_trip. Places can be names or IATA codes. "
+    "Always tell the user whether prices were checked live or are stored/estimated, "
+    "and never claim a price is the cheapest on the market."
 )
 
 server = MCPServer(name="flexfare", version=__version__, instructions=INSTRUCTIONS)
@@ -69,6 +76,103 @@ def lookup_place(text: str, limit: int = 5) -> LookupPlaceResult:
             "IATA code. Countries and regions are not supported: name a city."
         )
     return LookupPlaceResult(query=text, matches=matches, hint=hint)
+
+
+_READ_ONLY_WEB = ToolAnnotations(readOnlyHint=True, openWorldHint=True, idempotentHint=False)
+
+
+@server.tool(annotations=_READ_ONLY_WEB)
+def find_dates(
+    origin: str,
+    dest: str,
+    window: str = "",
+    nights: str = "6-8",
+    max_live_checks: int = 24,
+    top: int = 5,
+    depart_weekdays: str = "",
+) -> FindDatesResult:
+    """Cheapest dates for a return trip to one destination when the dates are flexible.
+
+    Screens stored prices for every day of the window, then checks the most promising
+    dates live on Google Flights (each live check takes ~3 s, so 24 checks is about a
+    minute). Returns the top trips with total price, per-flight prices and whether each
+    was checked live, a month comparison ("September is 30% cheaper than August"),
+    holiday warnings and booking links.
+
+    Args:
+        origin: Departure city or airport, name or IATA code ("Athens", "ATH").
+        dest: Destination city or airport ("Bangkok", "BKK", "TYO" for all Tokyo airports).
+        window: Departure dates to consider: "2027-07..2027-09", "2027-08",
+            "2027-07-01..2027-07-20", "next 3 months". Empty = 2 weeks to 6 months ahead.
+        nights: Trip length in nights: "7" or a range "6-8".
+        max_live_checks: Live lookups to spend (0-60). 0 = stored prices only (instant).
+        top: Number of trips to return (1-10).
+        depart_weekdays: Only depart on these days, e.g. "fri,sat". Empty = any day.
+    """
+    return api.find_dates(
+        origin,
+        dest,
+        window or None,
+        nights or None,
+        max_live_checks=max_live_checks,
+        top=top,
+        depart_weekdays=depart_weekdays or None,
+    )
+
+
+@server.tool(annotations=_READ_ONLY_WEB)
+def explore_destinations(
+    origin: str,
+    window: str = "",
+    nights: str = "",
+    max_price: float | None = None,
+    countries: list[str] | None = None,
+    exclude_countries: list[str] | None = None,
+    one_way: bool = False,
+    limit: int = 15,
+    verify_top: int = 0,
+) -> ExploreResult:
+    """Where can I fly cheaply? Cheapest destinations from an origin over a flexible window.
+
+    Uses stored fares other travellers saw in the last few days (instant, free), one per
+    destination city, cheapest first, with dates and booking links. Follow up with
+    find_dates on a chosen destination for checked prices and other dates.
+
+    Args:
+        origin: Departure city or airport ("Athens", "ATH").
+        window: Departure dates: "2027-03", "2027-03..2027-05", "next 2 months".
+            Empty = 2 weeks to 6 months ahead. Stored data is densest 1-3 months ahead.
+        nights: Round-trip length, "7" or "5-9". Empty = any length.
+        max_price: Only fares up to this price (in the configured currency, default EUR).
+        countries: Only these destination countries (ISO codes, e.g. ["TH", "VN"]).
+        exclude_countries: Skip these countries (e.g. ["GR"] to skip domestic flights).
+        one_way: Search one-way fares instead of round trips.
+        limit: Number of destinations (1-50).
+        verify_top: Live-check the outbound flight of the first N results (0-10).
+    """
+    return api.explore(
+        origin,
+        window or None,
+        nights or None,
+        max_price=max_price,
+        countries=countries,
+        exclude_countries=exclude_countries,
+        one_way=one_way,
+        limit=limit,
+        verify_top=verify_top,
+    )
+
+
+@server.tool(annotations=_READ_ONLY_WEB)
+def check_trip(legs: list[LegRequest]) -> CheckResult:
+    """Live prices for specific flights, e.g. to confirm a trip before booking.
+
+    Each leg is {origin, dest, date} for a one-way flight, or add return_date for a
+    round-trip ticket. Legs are checked in order (up to 8); each takes ~3 s. Returns the
+    cheapest live price per leg, the total, booking links and warnings (holidays,
+    tight connections between separate tickets).
+    """
+    return api.check_trip(legs)
 
 
 def main() -> None:
