@@ -8,7 +8,11 @@ Each does a whole search inside one call with a live-lookup budget.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+
 from mcp.server import MCPServer
+from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import BaseModel
 
@@ -78,6 +82,15 @@ def lookup_place(text: str, limit: int = 5) -> LookupPlaceResult:
     return LookupPlaceResult(query=text, matches=matches, hint=hint)
 
 
+@contextmanager
+def _plain_errors() -> Iterator[None]:
+    """Input mistakes reach the AI as a readable message it can act on."""
+    try:
+        yield
+    except api.InputError as e:
+        raise ToolError(str(e)) from e
+
+
 _READ_ONLY_WEB = ToolAnnotations(readOnlyHint=True, openWorldHint=True, idempotentHint=False)
 
 
@@ -109,15 +122,16 @@ def find_dates(
         top: Number of trips to return (1-10).
         depart_weekdays: Only depart on these days, e.g. "fri,sat". Empty = any day.
     """
-    return api.find_dates(
-        origin,
-        dest,
-        window or None,
-        nights or None,
-        max_live_checks=max_live_checks,
-        top=top,
-        depart_weekdays=depart_weekdays or None,
-    )
+    with _plain_errors():
+        return api.find_dates(
+            origin,
+            dest,
+            window or None,
+            nights or None,
+            max_live_checks=max_live_checks,
+            top=top,
+            depart_weekdays=depart_weekdays or None,
+        )
 
 
 @server.tool(annotations=_READ_ONLY_WEB)
@@ -150,17 +164,18 @@ def explore_destinations(
         limit: Number of destinations (1-50).
         verify_top: Live-check the outbound flight of the first N results (0-10).
     """
-    return api.explore(
-        origin,
-        window or None,
-        nights or None,
-        max_price=max_price,
-        countries=countries,
-        exclude_countries=exclude_countries,
-        one_way=one_way,
-        limit=limit,
-        verify_top=verify_top,
-    )
+    with _plain_errors():
+        return api.explore(
+            origin,
+            window or None,
+            nights or None,
+            max_price=max_price,
+            countries=countries,
+            exclude_countries=exclude_countries,
+            one_way=one_way,
+            limit=limit,
+            verify_top=verify_top,
+        )
 
 
 @server.tool(annotations=_READ_ONLY_WEB)
@@ -172,7 +187,8 @@ def check_trip(legs: list[LegRequest]) -> CheckResult:
     cheapest live price per leg, the total, booking links and warnings (holidays,
     tight connections between separate tickets).
     """
-    return api.check_trip(legs)
+    with _plain_errors():
+        return api.check_trip(legs)
 
 
 def main() -> None:
