@@ -1,0 +1,171 @@
+[
+ {
+  "origin": "ATH",
+  "dest": "BKK",
+  "month": "2027-01",
+  "currency": "EUR",
+  "sources": [
+   {
+    "source": "travelpayouts:v3",
+    "is_live": false,
+    "days_in_month": 31,
+    "days_checked": 31,
+    "days_with_price": 13,
+    "cheapest_price": 286.0,
+    "cheapest_date": "2027-01-25",
+    "median_day_price": 335.0,
+    "requests": 1,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 0.49,
+    "median_price_age_days": null,
+    "error": null,
+    "prices": {
+     "2027-01-04": 373.0,
+     "2027-01-06": 410.0,
+     "2027-01-07": 370.0,
+     "2027-01-08": 345.0,
+     "2027-01-09": 357.0,
+     "2027-01-10": 335.0,
+     "2027-01-11": 299.0,
+     "2027-01-12": 316.0,
+     "2027-01-16": 320.0,
+     "2027-01-24": 297.0,
+     "2027-01-25": 286.0,
+     "2027-01-28": 342.0,
+     "2027-01-29": 305.0
+    }
+   },
+   {
+    "source": "travelpayouts:v2-month-matrix",
+    "is_live": false,
+    "days_in_month": 31,
+    "days_checked": 31,
+    "days_with_price": 13,
+    "cheapest_price": 286.0,
+    "cheapest_date": "2027-01-25",
+    "median_day_price": 335.0,
+    "requests": 1,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 1.75,
+    "median_price_age_days": 2.6,
+    "error": null,
+    "prices": {
+     "2027-01-04": 373.0,
+     "2027-01-06": 410.0,
+     "2027-01-07": 370.0,
+     "2027-01-08": 345.0,
+     "2027-01-09": 357.0,
+     "2027-01-10": 335.0,
+     "2027-01-11": 299.0,
+     "2027-01-12": 316.0,
+     "2027-01-16": 320.0,
+     "2027-01-24": 297.0,
+     "2027-01-25": 286.0,
+     "2027-01-28": 342.0,
+     "2027-01-29": 305.0
+    }
+   },
+   {
+    "source": "google_flights",
+    "is_live": true,
+    "days_in_month": 31,
+    "days_checked": 11,
+    "days_with_price": 11,
+    "cheapest_price": 280.0,
+    "cheapest_date": "2027-01-25",
+    "median_day_price": 322.0,
+    "requests": 11,
+    "cache_hits": 0,
+    "failures": 0,
+    "avg_response_s": 2.98,
+    "median_price_age_days": null,
+    "error": null,
+    "prices": {
+     "2027-01-01": 320.0,
+     "2027-01-04": 368.0,
+     "2027-01-07": 371.0,
+     "2027-01-10": 358.0,
+     "2027-01-13": 294.0,
+     "2027-01-16": 391.0,
+     "2027-01-19": 322.0,
+     "2027-01-22": 320.0,
+     "2027-01-25": 280.0,
+     "2027-01-28": 294.0,
+     "2027-01-31": 325.0
+    }
+   }
+  ],
+  "gaps": [
+   {
+    "stored_source": "travelpayouts:v3",
+    "days_compared": 6,
+    "median_abs_gap_pct": 4.3,
+    "mean_gap_pct": -0.8,
+    "within_10pct": 0.67,
+    "same_cheapest_day": true,
+    "per_day": {
+     "2027-01-04": [
+      373.0,
+      368.0
+     ],
+     "2027-01-07": [
+      370.0,
+      371.0
+     ],
+     "2027-01-10": [
+      335.0,
+      358.0
+     ],
+     "2027-01-16": [
+      320.0,
+      391.0
+     ],
+     "2027-01-25": [
+      286.0,
+      280.0
+     ],
+     "2027-01-28": [
+      342.0,
+      294.0
+     ]
+    }
+   },
+   {
+    "stored_source": "travelpayouts:v2-month-matrix",
+    "days_compared": 6,
+    "median_abs_gap_pct": 4.3,
+    "mean_gap_pct": -0.8,
+    "within_10pct": 0.67,
+    "same_cheapest_day": true,
+    "per_day": {
+     "2027-01-04": [
+      373.0,
+      368.0
+     ],
+     "2027-01-07": [
+      370.0,
+      371.0
+     ],
+     "2027-01-10": [
+      335.0,
+      358.0
+     ],
+     "2027-01-16": [
+      320.0,
+      391.0
+     ],
+     "2027-01-25": [
+      286.0,
+      280.0
+     ],
+     "2027-01-28": [
+      342.0,
+      294.0
+     ]
+    }
+   }
+  ]
+ }
+]

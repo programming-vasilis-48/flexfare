@@ -18,7 +18,8 @@ from flexfare.config import Settings
 app = typer.Typer(
     help="FlexFare: flexible flight trip planner for AI assistants.", no_args_is_help=True
 )
-console = Console()
+# Wide enough for the probe table when output goes to a file or pipe (Rich would use 80).
+console = Console(width=None if sys.stdout.isatty() else 140)
 
 DbOpt = Annotated[str | None, typer.Option("--db", help="SQLite file (default from settings).")]
 
