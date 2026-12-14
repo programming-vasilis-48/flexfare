@@ -1,0 +1,49 @@
+[project]
+name = "flexfare"
+version = "0.1.0"
+description = "Flexible flight trip planner for AI assistants: one tool call searches dates, city orders and extra stops."
+readme = "README.md"
+authors = [
+    { name = "Vasilis Koutsimpelas", email = "78492277+programming-vasilis-48@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+license = "MIT"
+keywords = ["flights", "travel", "mcp", "trip-planner"]
+dependencies = [
+    "flights==0.11.1",
+    "httpx>=0.29.0",
+    "mcp[cli]>=2.3.0",
+    "pydantic>=2.14.4",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "typer>=0.29.3",
+]
+
+[project.scripts]
+flexfare = "flexfare.cli:app"
+flexfare-mcp = "flexfare.mcp_server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-root = ""
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "respx>=0.23.1",
+    "ruff>=0.17.7",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
