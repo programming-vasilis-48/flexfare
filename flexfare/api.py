@@ -24,7 +24,7 @@ from flexfare.search.window import InputError, parse_nights, parse_window
 
 MAX_LIVE_CHECKS = 60  # hard cap per call: keep live traffic personal-scale
 
-__all__ = ["InputError", "check_trip", "explore", "find_dates", "resolve_place"]
+__all__ = ["InputError", "check_trip", "explore", "find_dates", "resolve_place", "watches"]
 
 
 def resolve_place(text: str) -> str:
@@ -170,3 +170,66 @@ def check_trip(
         store.close()
     res.notes = notes + res.notes
     return res
+
+
+def watches(
+    action: str = "list",
+    *,
+    origin: str | None = None,
+    dest: str | None = None,
+    window: str | None = None,
+    nights: str | None = None,
+    target_price: float | None = None,
+    watch_id: int | None = None,
+    live_checks: int = 0,
+    settings: Settings | None = None,
+    log: Callable[[str], None] | None = None,
+) -> dict:
+    """Manage price watches: action = add | list | remove | run."""
+    from flexfare import watch as w
+    from flexfare.runtime import open_store
+
+    settings = settings or Settings.load()
+    store = open_store(settings)
+    try:
+        if action == "add":
+            if not origin or not dest:
+                raise InputError("To add a watch give origin and dest.")
+            o, d = resolve_place(origin), resolve_place(dest)
+            parse_window(window or None)  # validate now, store the text (rolling windows)
+            if nights:
+                parse_nights(nights)
+            added = w.add_watch(store, o, d, window or "", nights or "", target_price)
+            return {
+                "added": added.model_dump(),
+                "watches": [x.model_dump() for x in w.list_watches(store)],
+            }
+        if action == "remove":
+            if watch_id is None:
+                raise InputError("To remove a watch give watch_id (see action='list').")
+            if not w.remove_watch(store, watch_id):
+                raise InputError(f"No active watch with id {watch_id}.")
+            return {"removed": watch_id, "watches": [x.model_dump() for x in w.list_watches(store)]}
+        if action == "run":
+
+            def search(x):
+                return find_dates(
+                    x.origin,
+                    x.dest,
+                    x.window or None,
+                    x.nights or None,
+                    max_live_checks=live_checks,
+                    top=1,
+                    settings=settings,
+                )
+
+            alerts = w.run_watches(store, search, settings.currency, log)
+            return {
+                "alerts": [a.model_dump() for a in alerts],
+                "watches": [x.model_dump() for x in w.list_watches(store)],
+            }
+        if action == "list":
+            return {"watches": [x.model_dump() for x in w.list_watches(store)]}
+        raise InputError("action must be add, list, remove or run.")
+    finally:
+        store.close()

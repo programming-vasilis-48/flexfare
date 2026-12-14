@@ -2,7 +2,7 @@
 
     claude mcp add flexfare -- uvx flexfare-mcp
 
-Tools: lookup_place, find_dates, explore_destinations, check_trip.
+Tools: lookup_place, find_dates, explore_destinations, check_trip, manage_watches.
 Each does a whole search inside one call with a live-lookup budget.
 """
 
@@ -27,7 +27,8 @@ INSTRUCTIONS = (
     "carry booking links (Google Flights, Skyscanner, Aviasales). "
     "Flexible destination ('somewhere cheap'): explore_destinations. "
     "Known destination, flexible dates: find_dates (one call does the whole date search). "
-    "Specific flights: check_trip. Places can be names or IATA codes. "
+    "Specific flights: check_trip. Wants to wait for a deal: manage_watches. "
+    "Places can be names or IATA codes. "
     "Always tell the user whether prices were checked live or are stored/estimated, "
     "and never claim a price is the cheapest on the market."
 )
@@ -189,6 +190,42 @@ def check_trip(legs: list[LegRequest]) -> CheckResult:
     """
     with _plain_errors():
         return api.check_trip(legs)
+
+
+@server.tool(
+    annotations=ToolAnnotations(readOnlyHint=False, openWorldHint=True, idempotentHint=False)
+)
+def manage_watches(
+    action: str = "list",
+    origin: str = "",
+    dest: str = "",
+    window: str = "",
+    nights: str = "",
+    target_price: float | None = None,
+    watch_id: int | None = None,
+    live_checks: int = 0,
+) -> dict:
+    """Price watches for flexible trips: get told when a trip gets cheap.
+
+    action="add": save a watch (origin, dest, optional window/nights/target_price).
+        Window text is kept as given, so "next 3 months" keeps rolling forward.
+    action="list": show watches with their last and lowest prices.
+    action="remove": stop the watch `watch_id`.
+    action="run": re-check every watch now and return alerts ("under target", "new low").
+        Uses stored prices and earlier checks; set live_checks (0-60) per watch for live ones.
+    Watches are saved on the user's computer; `flexfare watch run` can run them daily.
+    """
+    with _plain_errors():
+        return api.watches(
+            action,
+            origin=origin or None,
+            dest=dest or None,
+            window=window or None,
+            nights=nights or None,
+            target_price=target_price,
+            watch_id=watch_id,
+            live_checks=live_checks,
+        )
 
 
 def main() -> None:

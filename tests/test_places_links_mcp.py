@@ -38,7 +38,13 @@ def test_mcp_lookup_place_tool():
     async def run():
         tools = await server.list_tools()
         names = {t.name for t in tools}
-        assert names == {"lookup_place", "find_dates", "explore_destinations", "check_trip"}
+        assert names == {
+            "lookup_place",
+            "find_dates",
+            "explore_destinations",
+            "check_trip",
+            "manage_watches",
+        }
         return await server.call_tool("lookup_place", {"text": "Tokyo", "limit": 3})
 
     result = anyio.run(run)

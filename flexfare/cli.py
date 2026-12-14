@@ -370,6 +370,83 @@ def check(
         console.print(f"[dim]{n}[/dim]")
 
 
+watch_app = typer.Typer(help="Price watches: get told when a flexible trip gets cheap.")
+app.add_typer(watch_app, name="watch")
+
+
+def _print_watches(rows: list[dict]) -> None:
+    t = Table(title="Price watches")
+    for c in ("id", "route", "window", "nights", "target", "last", "lowest", "lowest dates"):
+        t.add_column(c)
+    for w in rows:
+        dates = f"{w['best_depart']}..{w['best_return']}" if w["best_depart"] else ""
+        t.add_row(
+            str(w["id"]),
+            f"{w['origin']}-{w['dest']}",
+            w["window"] or "next 6 months",
+            w["nights"] or "6-8",
+            _fmt(w["target_price"]),
+            _fmt(w["last_price"]),
+            _fmt(w["best_price"]),
+            dates,
+        )
+    console.print(t)
+
+
+@watch_app.command("add")
+def watch_add(
+    origin: str,
+    dest: str,
+    window: Annotated[str | None, typer.Option(help="2027-03..2027-05, 'next 3 months'.")] = None,
+    nights: Annotated[str | None, typer.Option(help="7 or 6-8.")] = None,
+    target: Annotated[float | None, typer.Option(help="Alert at or under this price.")] = None,
+) -> None:
+    """Watch a flexible trip."""
+    from flexfare.api import InputError, watches
+
+    try:
+        res = watches(
+            "add", origin=origin, dest=dest, window=window, nights=nights, target_price=target
+        )
+    except InputError as e:
+        raise typer.BadParameter(str(e)) from e
+    _print_watches(res["watches"])
+
+
+@watch_app.command("list")
+def watch_list() -> None:
+    """Show watches and their latest prices."""
+    from flexfare.api import watches
+
+    _print_watches(watches("list")["watches"])
+
+
+@watch_app.command("remove")
+def watch_remove(watch_id: int) -> None:
+    """Stop a watch."""
+    from flexfare.api import InputError, watches
+
+    try:
+        _print_watches(watches("remove", watch_id=watch_id)["watches"])
+    except InputError as e:
+        raise typer.BadParameter(str(e)) from e
+
+
+@watch_app.command("run")
+def watch_run(
+    live: Annotated[int, typer.Option(help="Live checks per watch (0 = stored + history).")] = 0,
+) -> None:
+    """Re-check every watch; prints alerts (exit code 3 when there is an alert)."""
+    from flexfare.api import watches
+
+    res = watches("run", live_checks=live, log=lambda m: console.print(f"[dim]{m}[/dim]"))
+    for a in res["alerts"]:
+        console.print(f"[bold green]{a['kind'].upper()}[/bold green] {a['message']}")
+    _print_watches(res["watches"])
+    if res["alerts"]:
+        raise typer.Exit(3)
+
+
 @app.command()
 def serve() -> None:
     """Run the MCP server on stdio (same as `flexfare-mcp`)."""
