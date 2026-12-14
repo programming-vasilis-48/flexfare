@@ -62,7 +62,8 @@ Airport/city data comes from Travelpayouts' public data files (`scripts/build_ai
 ## Collecting price history
 
 - **Daily on GitHub Actions** (Travelpayouts only): `.github/workflows/collect.yml`. Add the
-  `TRAVELPAYOUTS_TOKEN` repository secret. Each run commits
+  `TRAVELPAYOUTS_TOKEN` repository secret (`.\scripts\set_github_secrets.ps1` copies it from
+  `.env` with the GitHub CLI). Each run commits
   `history/travelpayouts/YYYY-MM-DD.jsonl.gz` to the `price-history` branch.
 - **Live, on your own computer only:** schedule `flexfare collect --sources google` daily
   (Windows Task Scheduler or cron). Its size is capped by `live.max_requests` in the watchlist.
