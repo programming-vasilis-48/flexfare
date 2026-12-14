@@ -1,0 +1,16 @@
+# Routes fetched by `flexfare collect` (copy to watchlist.yaml and edit).
+# Stored data (Travelpayouts): one request per route, direction and month -> prices for every day.
+months_ahead: 12
+routes:
+  - {origin: ATH, dest: BKK}
+  - {origin: ATH, dest: PVG}
+  - {origin: BKK, dest: PVG}
+  - {origin: ATH, dest: HAN}
+  - {origin: BKK, dest: HAN}
+  - {origin: HAN, dest: PVG}
+
+# Live data (Google Flights via fli): your own computer only, kept small.
+live:
+  max_requests: 40          # hard cap per run (each request waits 2-4 s)
+  days_ahead: [14, 30, 60, 90, 120, 180, 240]
+  routes: [ATH-BKK, BKK-ATH, ATH-PVG, PVG-ATH]   # subset; remove to check every direction
