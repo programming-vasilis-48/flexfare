@@ -23,7 +23,9 @@ def stored_source(
 
     try:
         src = TravelpayoutsSource(
-            settings.travelpayouts_token, settings.currency, settings.travelpayouts_marker
+            settings.travelpayouts_token,
+            settings.currency,
+            None,  # no affiliate code on flights
         )
     except SourceError as e:
         return None, str(e)

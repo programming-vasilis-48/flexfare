@@ -49,6 +49,101 @@ honest price provenance (live / stored / estimated).
 4. Next: F3 multi-city on the same optimizer; open-jaw and nearby-airport alternatives
    (e.g. SKG vs ATH); seasons table for month hints; pattern lab once history builds up.
 
+## Data plan v2 (agreed 2026-12-15)
+
+**Product promise.** The traveller asks Claude "from London, June to August, where is cheapest?".
+FlexFare screens every destination, then checks every date in both directions for the
+shortlist, and Claude answers with an exact, verifiable claim:
+"We checked all airlines on Google Flights for every departure date 1-28 Feb and every return
+date (4-6 nights) at 14:32. Cheapest: Ryanair 18 -> 23 Feb, EUR 62 (EUR 92 with a cabin bag)."
+Never "the cheapest on the market". Accuracy is measured and published (see 7).
+
+**Decisions:** affiliate links only for hotels (flight links carry no affiliate code, the
+cheapest option is always shown first); destinations are sampled/screened, dates for the
+chosen destination are checked exhaustively; prices must be fresh enough for how close the
+flight is; bag costs are part of the price.
+
+### 1. One record format for every price (ready for the shared network)
+`observation`: origin airport, dest airport, depart date, return date (null = one way),
+fare, currency, **fare includes** (personal item / cabin bag / checked bag), carrier(s),
+flight numbers, stops, duration, seller (airline or agency), source, `observed_at` (when we
+saw it), `source_seen_at` (when the source saw it, if known), **days_before_departure**,
+is_live. Stored in SQLite now, exported as Parquet for history and sharing.
+
+### 2. Sources, in layers
+| Layer | Source | Gives | Status |
+|---|---|---|---|
+| L0 destinations | Travelpayouts routes.json + OurAirports | every place with a direct flight from the origin (353 from London); 1-stop via hubs | build now |
+| L1 calendars, every date | Ryanair, Wizz Air, easyJet fare calendars (opt-in, on the user's own computer only) | one request = one route x one month x one direction, real airline prices | Ryanair now, others next |
+| L1 calendars, official | Travelpayouts prices_for_dates, month-matrix, "anywhere" | other airlines where travellers searched recently | done |
+| L2 broad, all airlines | SerpAPI Google Travel Explore (optional, user's own key) | cheapest destinations per origin and month | later |
+| L3 verify, all airlines | Google Flights via fli | exact price for one route and date, every airline and seller Google shows | done |
+| L4 shared network | opt-in contributions from all FlexFare users | grows coverage with users | after 1-3 work |
+
+### 3. Freshness: how old a price may be (depends on how close the flight is)
+| Departure is ... away | Max price age to count as a price |
+|---|---|
+| 0-7 days | 3 hours |
+| 8-30 days | 12 hours |
+| 31-90 days | 2 days |
+| 91-180 days | 5 days |
+| 181+ days | 10 days |
+Older prices are never shown as prices; they only help decide which destinations and dates
+to check first. Stored prices with unknown age count as 7 days old. The table is a starting
+guess: once history builds up, measure how far prices drift by age and days-before-departure
+and set each limit where the median drift passes ~5%.
+
+### 4. Bags: compare like with like
+- Traveller profile: `personal item only` (default) / `cabin bag` / `checked bag`.
+- `data/bag_fees.yaml`: typical cabin and checked-bag fees per airline (start with ~30: Ryanair,
+  Wizz, easyJet, Vueling, Transavia, Jet2, Pegasus, Volotea, AirAsia, Scoot, ...), as ranges,
+  with the date checked. Full-service fares that include a bag are marked as such.
+- Results show both: fare and fare + bags for the profile. Ranking uses the profile's total.
+- Bag fees vary by route and date: label them "typical", link to the airline's bag page.
+
+### 5. Query-time pipeline (one Claude request)
+1. **Destinations (sample):** all L0 destinations from the origin's airports. Use fresh
+   observations (rule 3); for destinations without fresh data fetch L1 calendars within a
+   budget. Rank by cheapest round trip incl. bags.
+2. **Shortlist (verify):** top 5-10 destinations: live-check their best date pair (L3).
+3. **Chosen destination (exhaustive):** every departure date and every return date in the
+   window: L1 calendars for budget airlines + L3 Google for each date (all airlines). About
+   60 live checks for a one-month window. For longer windows, first pick the best month(s)
+   from calendars, then check those exhaustively, and say so in the answer.
+4. **Answer** with the exact claim (what was checked, when, by whom), fare and fare + bags,
+   booking links (airline / Google Flights, no affiliate), hotel links (affiliate).
+
+### 6. Background collection (keeps answers fast and fresh)
+- **GitHub Actions, daily, official sources only:** Travelpayouts calendars and "anywhere" for
+  popular origins; published as Parquet in the repo's `price-history` branch.
+- **Each user's computer, daily, opt-in:** L1 budget-airline calendars for every route from
+  their home airport, refresh rate set by rule 3 (near months daily, far months weekly), about
+  ~3 requests per route per day: ~900 requests for London Stansted, ~20 minutes, at human pace.
+- **Booking curve panel:** ~2,000 representative routes sampled daily, to learn how prices
+  move with days before departure (feeds rule 3, "buy now or wait", deal radar).
+
+### 7. Accuracy, measured and published
+Weekly test: take ~50 real-style searches, run the full exhaustive check (every date, every
+airline on Google) and compare with FlexFare's answer. Publish "true cheapest found in X% of
+searches; when missed, by EUR Y on average" in the README. Every change to sampling or
+freshness rules must not lower this number.
+
+### 8. Size (estimate, 2026-12-14)
+World: ~36-50k directed nonstop routes x 365 days = ~18M price cells; ~90 samples per cell
+over its booking life -> ~1.6B prices/year, ~15-40 GB/year compressed. Feasible to store;
+fetching it needs month calendars (~150k requests/day for the world) shared across ~100-500
+computers (L4) plus a learned booking-curve model. Google (one date per request) is only
+for verification.
+
+### 9. Build order
+1. Record format v2 + freshness rules + bag table and profiles.
+2. L0 destination universe; Ryanair calendars (opt-in); destination sweep (step 5.1-5.2).
+3. Exhaustive date check for the chosen destination (5.3) and the exact-claim answer.
+4. Accuracy test harness (7).
+5. Wizz Air, easyJet; SerpAPI Explore (optional key); hotel links (affiliate).
+6. Local daily collector for the home airport; booking-curve panel.
+7. Shared network (L4), deal radar.
+
 ## To do (big bets, agreed 2026-12-14)
 
 - [ ] **Deal radar (a free, AI-native Going.com).** Learn the normal price of every route

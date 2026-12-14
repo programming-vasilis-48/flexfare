@@ -99,7 +99,7 @@ def find_dates(
             top=max(1, min(top, 10)),
             depart_weekdays=_parse_weekdays(depart_weekdays),
             currency=settings.currency,
-            marker=settings.travelpayouts_marker,
+            marker=None,  # no affiliate code on flight links (hotels only)
             log=log,
         )
     finally:
@@ -142,7 +142,7 @@ def explore(
             limit=max(1, min(limit, 50)),
             verify_top=max(0, min(verify_top, 10)),
             currency=settings.currency,
-            marker=settings.travelpayouts_marker,
+            marker=None,  # no affiliate code on flight links (hotels only)
             log=log,
         )
     finally:
@@ -163,9 +163,7 @@ def check_trip(
         )
     store, _stored, live, notes = _sources(settings)
     try:
-        res = _check_trip(
-            reqs, live=live, currency=settings.currency, marker=settings.travelpayouts_marker
-        )
+        res = _check_trip(reqs, live=live, currency=settings.currency, marker=None)
     finally:
         store.close()
     res.notes = notes + res.notes
