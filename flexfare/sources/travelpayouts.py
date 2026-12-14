@@ -212,6 +212,77 @@ class TravelpayoutsSource:
             )
         return offers
 
+    # --- "anywhere": cheapest destinations from an origin -------------------
+    def anywhere_one_way(self, origin: str, month: str) -> list[Offer]:
+        """Cheapest one-way fares from `origin` to any destination departing in `month`
+        (v3/prices_for_dates without a destination: about one fare per destination)."""
+        body = self._get(
+            "/aviasales/v3/prices_for_dates",
+            {
+                "origin": origin.upper(),
+                "departure_at": month,
+                "one_way": "true",
+                "currency": self.currency.lower(),
+                "sorting": "price",
+                "limit": 1000,
+            },
+        )
+        currency = (body.get("currency") or self.currency).upper()
+        fetched = datetime.now(UTC)
+        return [
+            o
+            for item in body.get("data") or []
+            if item.get("destination")
+            and (o := self._offer_v3(item, origin, "", currency, fetched))
+        ]
+
+    def anywhere_round_trip(self, origin: str, month: str) -> list[Offer]:
+        """Cheapest round trips from `origin` to every destination, departing in `month`
+        (v1/prices/cheap with destination "-"; up to one fare per number of stops)."""
+        body = self._get(
+            "/v1/prices/cheap",
+            {
+                "origin": origin.upper(),
+                "destination": "-",
+                "depart_date": month,
+                "currency": self.currency.lower(),
+            },
+        )
+        fetched = datetime.now(UTC)
+        offers = []
+        for dest, by_stops in (body.get("data") or {}).items():
+            if not isinstance(by_stops, dict):
+                continue
+            for stops, item in by_stops.items():
+                dep = _parse_dt(item.get("departure_at"))
+                ret = _parse_dt(item.get("return_at"))
+                if dep is None or item.get("price") is None:
+                    continue
+                d = dest.upper()
+                offers.append(
+                    Offer(
+                        source=self.name,
+                        origin=origin.upper(),
+                        dest=d,
+                        depart_date=dep.date(),
+                        return_date=ret.date() if ret else None,
+                        price=float(item["price"]),
+                        currency=self.currency,
+                        carrier=item.get("airline") or None,
+                        stops=int(stops) if str(stops).isdigit() else None,
+                        duration_min=item.get("duration_to"),
+                        depart_time=dep.strftime("%H:%M"),
+                        is_live=False,
+                        fetched_at=fetched,
+                        found_at=None,
+                        booking_url=links.aviasales(
+                            origin, d, dep.date(), ret.date() if ret else None, self.marker
+                        ),
+                        raw=item,
+                    )
+                )
+        return offers
+
     # --- PriceSource interface -------------------------------------------------
     def one_way(self, origin: str, dest: str, depart: date) -> list[Offer]:
         return self.prices_for_dates(origin, dest, depart.isoformat())

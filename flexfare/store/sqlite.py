@@ -160,6 +160,28 @@ class Store:
         ).fetchall()
         return [_row_to_offer(r) for r in rows]
 
+    def latest_one_way(
+        self, *, source: str, origin: str, dest: str, currency: str, since: datetime
+    ) -> dict[date, tuple[float, datetime]]:
+        """Newest one-way answer per departure day for a route from `source`, fetched at or
+        after `since`: {day: (cheapest price, fetched_at)}; price is inf when that search
+        found no flights. Used to reuse older live checks as (less certain) history."""
+        rows = self.conn.execute(
+            "SELECT q.query_key, q.fetched_at, q.n_results, MIN(o.price) AS price"
+            " FROM queries q LEFT JOIN observations o ON o.query_id = q.id"
+            " WHERE q.source=? AND q.kind='one_way' AND q.ok=1 AND q.currency=?"
+            " AND q.query_key LIKE ? AND q.fetched_at >= ?"
+            " GROUP BY q.id ORDER BY q.fetched_at",
+            (source, currency, f"{origin}-{dest}-%", since.isoformat()),
+        ).fetchall()
+        out: dict[date, tuple[float, datetime]] = {}
+        prefix = len(f"{origin}-{dest}-")
+        for r in rows:
+            day = date.fromisoformat(r["query_key"][prefix:])
+            price = float(r["price"]) if r["price"] is not None else float("inf")
+            out[day] = (price, datetime.fromisoformat(r["fetched_at"]))  # newest wins
+        return out
+
     def count(self, table: str = "observations") -> int:
         if table not in {"observations", "queries"}:
             raise ValueError(table)

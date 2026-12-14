@@ -16,6 +16,10 @@ class SourceUnavailable(SourceError):
     """The source cannot be used at all (e.g. missing API key)."""
 
 
+class SourceBlocked(SourceError):
+    """The site is refusing automated requests (bot check / rate limit). Back off."""
+
+
 @runtime_checkable
 class PriceSource(Protocol):
     name: str

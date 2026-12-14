@@ -19,7 +19,7 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from flexfare.models import Offer
-from flexfare.sources.base import SourceError, cheapest_per_day, month_days
+from flexfare.sources.base import SourceBlocked, SourceError, cheapest_per_day, month_days
 from flexfare.store.rate_limit import RateLimiter
 
 
@@ -115,6 +115,22 @@ class GoogleFlightsSource:
         try:
             results = searcher.search(filters, top_n=top_n, currency=self.currency)
         except Exception as e:  # fli raises its own SearchClientError family and others
+            msg = str(e)
+            if any(
+                k in msg
+                for k in (
+                    "Verifying",
+                    "bot check",
+                    "429",
+                    "unusual traffic",
+                    "ds:1",
+                    "blocked page",
+                )
+            ):
+                raise SourceBlocked(
+                    "Google Flights is asking for a bot check (too many requests). Live checks "
+                    "are paused for a while; results use stored prices."
+                ) from e
             raise SourceError(
                 f"Google Flights (fli) request failed: {type(e).__name__}: {str(e)[:200]}. "
                 "If this keeps happening fli may be broken; try again later or update fli."

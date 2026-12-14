@@ -9,10 +9,17 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from flexfare.models import Offer
-from flexfare.sources.base import PriceSource, SourceError, cheapest_per_day, month_days
+from flexfare.sources.base import (
+    PriceSource,
+    SourceBlocked,
+    SourceError,
+    cheapest_per_day,
+    month_days,
+)
 from flexfare.store.sqlite import Store, utcnow
 
 DEFAULT_TTL = {True: timedelta(hours=6), False: timedelta(hours=24)}  # is_live -> ttl
+BLOCK_PAUSE = timedelta(hours=1)  # after a bot check, no requests to that source for this long
 
 
 @dataclass
@@ -50,11 +57,33 @@ class CachedSource:
         if qid is not None:
             self.stats.cache_hits += 1
             return self.store.offers_for_query(qid)
+        blocked = self.store.fresh_query(
+            source=self.name,
+            kind="blocked",
+            query_key="*",
+            currency="",
+            since=utcnow() - BLOCK_PAUSE,
+        )
+        if blocked is not None:
+            self.stats.cache_hits += 1  # no request sent
+            raise SourceBlocked(
+                f"{self.name} asked for a bot check recently; live checks are paused for up to "
+                f"{BLOCK_PAUSE.seconds // 60} minutes. Results use stored prices meanwhile."
+            )
         t0 = time.perf_counter()
         self.stats.requests += 1
         try:
             offers = fetch()
         except SourceError as e:
+            if isinstance(e, SourceBlocked):
+                self.store.record_query(
+                    source=self.name,
+                    kind="blocked",
+                    query_key="*",
+                    currency="",
+                    offers=[],
+                    error=str(e)[:500],
+                )
             elapsed = time.perf_counter() - t0
             self.stats.failures += 1
             self.stats.elapsed.append(elapsed)
@@ -105,6 +134,14 @@ class CachedSource:
             raise TypeError(f"{self.name} has no month_matrix")
         key = f"{origin}-{dest}-{month}"
         return self._cached("month_matrix", key, lambda: fetch(origin, dest, month))
+
+    def anywhere(self, origin: str, month: str, round_trip: bool) -> list[Offer]:
+        """Cheapest fares from `origin` to any destination in `month` (stored sources)."""
+        name = "anywhere_round_trip" if round_trip else "anywhere_one_way"
+        fetch = getattr(self.source, name, None)
+        if fetch is None:
+            raise TypeError(f"{self.name} has no {name}")
+        return self._cached(name, f"{origin}-{month}", lambda: fetch(origin, month))
 
     def month_calendar(
         self, origin: str, dest: str, month: str, days: Iterable[date] | None = None
