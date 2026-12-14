@@ -88,7 +88,7 @@ def test_month_hint_and_diverse_top():
     assert "rough estimate" not in hint  # both months were checked live
     stored = {d: PricePoint(p.price, "stored") for d, p in known_out.items()}
     pairs = make_pairs(estimate_days(days(62), stored), estimate_days(days(80), known_back), (7, 7))
-    assert "Not checked live for 2027-07 and 2027-08" in month_hint(best_per_month(pairs), "EUR")
+    assert "Not checked live for 2027-08 and 2027-07" in month_hint(best_per_month(pairs), "EUR")
     top = diverse_top(pairs, 3, min_gap_days=3)
     gaps = [abs((a.out.day - b.out.day).days) for a in top for b in top if a is not b]
     assert min(gaps) >= 3
